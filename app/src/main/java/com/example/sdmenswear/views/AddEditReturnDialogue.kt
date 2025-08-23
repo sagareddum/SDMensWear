@@ -21,13 +21,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.TextFieldValue
-import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
-
 
 
 @Composable
@@ -61,7 +58,7 @@ fun AddEditReturnDialog(
 
                 AppTextbox(
                     heading = "Return Number",
-                    placeholder = "Enter Bank Name",
+                    placeholder = "Enter Return Number",
                     enabled = true,
                     value = ReturnNumber,
                     onValueChange = { ReturnNumber = it }
@@ -70,15 +67,16 @@ fun AddEditReturnDialog(
 
                 AppTextbox(
                     heading = "Amount",
-                    placeholder = "Enter Account Number",
+                    placeholder = "Enter Account",
                     enabled = true,
                     value = Amount,
                     onValueChange = { Amount = it },
-                    isNumarical = true
+                    isNumarical = true,
+                    isAmount = true
                 )
 
                 AppDatePicker(
-                    label = "Debit Note Date",
+                    label = "Return Date",
                     onDateSelected = {
                         DebitNoteDate = it
                     },
@@ -87,7 +85,7 @@ fun AddEditReturnDialog(
 
                 AppTextbox(
                     heading = "Transport Number",
-                    placeholder = "Enter Account Holder Name",
+                    placeholder = "Enter Transport No",
                     enabled = true,
                     value = TransportNumber,
                     onValueChange = { TransportNumber = it }
@@ -102,7 +100,7 @@ fun AddEditReturnDialog(
                 )
                 AppTextbox(
                     heading = "Transport Name",
-                    placeholder = "Enter Account Holder Name",
+                    placeholder = "Name of Transport",
                     enabled = true,
                     value = TransportName,
                     onValueChange = { TransportName = it }

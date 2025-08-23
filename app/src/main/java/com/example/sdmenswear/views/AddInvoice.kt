@@ -1,6 +1,5 @@
 package com.example.sdmenswear.views
 
-import android.app.DatePickerDialog
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -26,6 +25,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.livedata.observeAsState
 import androidx.compose.runtime.mutableStateOf
@@ -39,14 +39,10 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.TextFieldValue
-import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.sdmenswear.Model.entity.Invoice
-import com.example.sdmenswear.viewModel.InvoiceViewModel
-import com.example.sdmenswear.viewModel.SearchScreenViewmodel
-import com.example.sdmenswear.viewModel.SupplierViewModel
-import java.sql.Date
+import com.example.sdmenswear.viewModel.MainViewModel
 import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Locale
@@ -100,12 +96,13 @@ fun getTodayDate(): String {
 @Composable
 fun AddInvoiceScreen(
     navigateToSearchScreen: () -> Unit,
-    searchScreenViewmodel: SearchScreenViewmodel,
-    viewModel: InvoiceViewModel,
-    supplierViewModel: SupplierViewModel
+    viewModel: MainViewModel,
+    navigateToHomeScreen: () -> Unit
 ){
 
-    val selectedSupplier by supplierViewModel.selectedSupplier.observeAsState()
+    val selectedSupplier by viewModel.selectedSupplier.observeAsState()
+    val remainingAmount by viewModel.selectedSupplierRB.observeAsState()
+    val invoiceSaved by viewModel.invoiceSaved.observeAsState()
 
     var invoiceNumber by remember { mutableStateOf(TextFieldValue("")) }
     var invoiceDate by remember { mutableStateOf(getTodayDate()) }
@@ -115,8 +112,16 @@ fun AddInvoiceScreen(
 
     val context = LocalContext.current
 
+
+    LaunchedEffect(invoiceSaved) {
+        if(invoiceSaved == true){
+            viewModel.resetInvoiceSaved(false)
+            navigateToHomeScreen()
+        }
+    }
+
+
     Scaffold(
-        containerColor = Color(0xFFF5F5F5), // Light grey background
         topBar = {
             Icon(
                 imageVector = Icons.AutoMirrored.Filled.ArrowBack,
@@ -124,12 +129,16 @@ fun AddInvoiceScreen(
                 modifier = Modifier
                     .padding(WindowInsets.statusBars.asPaddingValues())
                     .padding(16.dp)
+                    .clickable {
+                        navigateToHomeScreen()
+                    }
             )
         }
     ) {
         innerPadding ->
         Column(
-            modifier = Modifier.padding(innerPadding)
+            modifier = Modifier
+                .padding(innerPadding)
                 .padding(16.dp)
         ) {
 
@@ -153,7 +162,7 @@ fun AddInvoiceScreen(
                     text =  if (selectedSupplier != null) selectedSupplier!!.Name else "Select Supplier",
                     enabled = true,
                     onClick = {
-                        searchScreenViewmodel.loadSuppliers()
+                        viewModel.loadSuppliers()
                         navigateToSearchScreen()
                     }
                 )
@@ -177,7 +186,9 @@ fun AddInvoiceScreen(
                     placeholder = "Enter Here",
                     enabled = true,
                     value = amount,
-                    onValueChange = { amount = it }
+                    onValueChange = { amount = it },
+                    isNumarical = true,
+                    isAmount = true
                 )
                 Row {
                     AppTextbox(
@@ -202,11 +213,16 @@ fun AddInvoiceScreen(
                             Invoice(
                                     InvoiceNumber = invoiceNumber.text,
                                     InvoiceDate = invoiceDate,
-                                    Amount = amount.text.toDouble(),
+                                    Amount = formattedAmountToDouble(amount.text),
                                     PaymentStatus = paymentStatus.text,
                                     PaymentReminderDays = remainder.text.toInt(),
-                                    SupplierID = selectedSupplier?.SupplierID ?: 0
+                                    SupplierID = selectedSupplier?.SupplierID ?: 0,
+                                    SupplierName = selectedSupplier?.Name ?: ""
                             )
+                        )
+                        viewModel.updateRemainingBalance(
+                            supplierId = selectedSupplier?.SupplierID ?: 0,
+                            remainingAmount = remainingAmount?.plus(formattedAmountToDouble(amount.text)) ?: 0
                         )
                     },
                     colors = ButtonDefaults.buttonColors(
@@ -215,7 +231,8 @@ fun AddInvoiceScreen(
                     ),
                     shape = RoundedCornerShape(12.dp),
                     contentPadding = PaddingValues(horizontal = 20.dp, vertical = 8.dp),
-                    modifier = Modifier.fillMaxWidth()
+                    modifier = Modifier
+                        .fillMaxWidth()
                         .padding(16.dp)
                 ) {
                     Text(
@@ -230,4 +247,3 @@ fun AddInvoiceScreen(
         }
     }
 }
-

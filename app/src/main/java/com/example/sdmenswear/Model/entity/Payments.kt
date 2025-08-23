@@ -1,5 +1,6 @@
 package com.example.sdmenswear.Model.entity
 
+import androidx.room.Embedded
 import androidx.room.Entity
 import androidx.room.ForeignKey
 import androidx.room.PrimaryKey
@@ -17,9 +18,13 @@ data class Payment(
     @PrimaryKey(autoGenerate = true) val PaymentID: Int = 0,
     val SupplierID: Int,
     val PaymentMode: String,
-    val Amount: Double,
+    val Amount: Int,
     val PaymentDate: String,
     val BankAccountID: Int? = null,
-//    val CheckID: Int? = null,
-    val CheckNo: String? = null
+    val CheckNo: String? = null,
+    val SupplierName : String,
+    val BankName : String
 )
+
+
+

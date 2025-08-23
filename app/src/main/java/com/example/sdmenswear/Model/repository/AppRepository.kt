@@ -20,21 +20,24 @@ class AppRepository(private val db: AppDatabase) {
     suspend fun getInvoicesForSupplier(supplierId: Int) = db.invoiceDao().getInvoicesForSupplier(supplierId)
     suspend fun getPaymentsForSupplier(supplierId: Int) = db.paymentDao().getPaymentsForSupplier(supplierId)
     suspend fun getReturnsForSupplier(supplierId: Int) = db.debitNoteDao().getReturnsForSupplier(supplierId)
+    suspend fun updateRemainingBalance(supplierId: Int, remainingBalance: Int) = db.supplierDao().updateRemainingBalance(supplierId, remainingBalance)
+    suspend fun updateInvoices(invoice: List<Invoice>) = db.invoiceDao().updateInvoices(invoice)
 
     // Invoice
-    val allInvoices = db.invoiceDao().getAllInvoices()
+    suspend fun allInvoices() = db.invoiceDao().getAllInvoices()
     suspend fun insertInvoice(invoice: Invoice) = db.invoiceDao().insertInvoice(invoice)
     suspend fun updateInvoice(invoice: Invoice) = db.invoiceDao().updateInvoice(invoice)
     suspend fun deleteInvoice(invoice: Invoice) = db.invoiceDao().deleteInvoice(invoice)
+    suspend fun getReturnsForInvoice(id: Int) = db.invoiceDao().getReturnsById(id)
 
     // Payment
-    val allPayments = db.paymentDao().getAllPayments()
+    suspend fun allPayments() = db.paymentDao().getAllPayments()
     suspend fun insertPayment(payment: Payment) = db.paymentDao().insertPayment(payment)
     suspend fun updatePayment(payment: Payment) = db.paymentDao().updatePayment(payment)
     suspend fun deletePayment(payment: Payment) = db.paymentDao().deletePayment(payment)
 
     // Debit Notes
-    val allDebitNotes = db.debitNoteDao().getAllDebitNotes()
+    suspend fun allDebitNotes() = db.debitNoteDao().getAllDebitNotes()
     suspend fun insertDebitNote(debitNote: DebitNote) = db.debitNoteDao().insertDebitNote(debitNote)
     suspend fun updateDebitNote(debitNote: DebitNote) = db.debitNoteDao().updateDebitNote(debitNote)
     suspend fun deleteDebitNote(debitNote: DebitNote) = db.debitNoteDao().deleteDebitNote(debitNote)

@@ -3,12 +3,12 @@ package com.example.sdmenswear.views
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedContentTransitionScope
 import androidx.compose.animation.ContentTransform
-import androidx.compose.animation.ExperimentalAnimationApi
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -32,7 +32,6 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
@@ -49,15 +48,13 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.sdmenswear.Model.entity.DebitNote
 import com.example.sdmenswear.Model.entity.Invoice
 import com.example.sdmenswear.Model.entity.Payment
 import com.example.sdmenswear.Model.entity.Supplier
-import com.example.sdmenswear.viewModel.InvoiceViewModel
-import com.example.sdmenswear.viewModel.SupplierViewModel
+import com.example.sdmenswear.viewModel.MainViewModel
 
 
 @Composable
@@ -68,7 +65,7 @@ fun ToggleButtonRow(
     onInvoiceStateIndexChange: (Int) -> Unit
 ) {
     val baseLabels = listOf("Recent Activity", "Invoices", "Payments", "Returns")
-    val invoiceStates = listOf("Invoices", "Pending", "Partially Paid", "Paid")
+    val invoiceStates = listOf("Invoices", "Pending", "Partially Paid", "Complete")
 
     LazyRow(
         modifier = Modifier.fillMaxWidth(),
@@ -219,9 +216,9 @@ fun SupplierCard(
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 InfoRow("Bank", supplier?.BankName)
-                InfoRow("Account No.", supplier?.BankAccountNumber)
-                InfoRow("Opening Balance", "₹%.2f".format(supplier?.OpeningBalance))
-                InfoRow("Remaining Amount", "₹%.2f".format(supplier?.RemainingAmount))
+                InfoRow("Account No.", "**** ${supplier?.BankAccountNumber?.takeLast(4)}")
+                InfoRow("Opening Balance", "₹${formatIndianAmount(supplier?.OpeningBalance.toString())}")
+                InfoRow("Remaining Amount", "₹${formatIndianAmount(supplier?.RemainingAmount.toString())}")
             }
 
         }
@@ -255,9 +252,9 @@ fun InfoRow(label: String, value: String?) {
 @Composable
 fun SupplierScreen(
     navigateToAddEditSupplier: () -> Unit,
-    viewModel: SupplierViewModel,
+    viewModel: MainViewModel,
     navigateToShowEditInvoice: () -> Unit,
-    invoiceViewModel: InvoiceViewModel
+    navigateToSuppliersScreen : ()-> Unit
 ) {
     val supplier by viewModel.selectedSupplier.observeAsState()
     val invoices by viewModel.invoices.observeAsState(emptyList())
@@ -268,13 +265,14 @@ fun SupplierScreen(
     var invoiceStateIndex by remember { mutableStateOf(0) }
 
     LaunchedEffect(supplier?.SupplierID) {
+        supplier?.SupplierID?.let { viewModel.refreshInvoices(it) }
         supplier?.SupplierID?.let { viewModel.getInvoicesForSupplier(it) }
         supplier?.SupplierID?.let { viewModel.getPaymentsForSupplier(it) }
         supplier?.SupplierID?.let { viewModel.getReturnsForSupplier(it) }
     }
 
     Scaffold(
-        containerColor = Color(0xFFF5F5F5),
+        containerColor = Color.White,
         topBar = {
             Icon(
                 imageVector = Icons.AutoMirrored.Filled.ArrowBack,
@@ -282,6 +280,9 @@ fun SupplierScreen(
                 modifier = Modifier
                     .padding(WindowInsets.statusBars.asPaddingValues())
                     .padding(16.dp)
+                    .clickable {
+                        navigateToSuppliersScreen()
+                    }
             )
         }
     ) { innerPadding ->
@@ -315,56 +316,166 @@ fun SupplierScreen(
                         .sortedByDescending { (_, date) -> date }
                         .take(7)
 
-                    LazyColumn {
-                        items(recentItems) { (item, _) ->
-                            when (item) {
-                                is Invoice -> InvoiceCard(
-                                    invoice = item,
-                                    onClick = {
-                                        invoiceViewModel.updateSelectedInvoice(item)
-                                        navigateToShowEditInvoice()
+                    if( recentItems.isEmpty()) {
+                            EmptyContent(
+                                description = "No Recent Activity Found",
+                                type = "Recent Activity",
+                                isButtonReq = false
+                            )
+                    }
+                    else{
+                        LazyColumn(
+                            modifier = Modifier.background(
+                                color = Color.White
+                            )
+                        ) {
+                            items(recentItems) { (item, _) ->
+                                when (item) {
+                                    is Invoice -> InvoiceCard(
+                                        invoice = item,
+                                        onClick = {
+                                            viewModel.updateSelectedInvoice(item)
+                                            navigateToShowEditInvoice()
+                                        }
+                                    )
+                                    is Payment -> SwipeToDeleteContainer(onDelete = {
+                                        viewModel.updateRemainingBalance(
+                                            supplierId = supplier?.SupplierID ?: 0,
+                                            remainingAmount = supplier?.RemainingAmount?.plus(item.Amount) ?: 0
+                                        )
+                                        viewModel.deletePayment(item)
+                                        viewModel.updateSelectedSupplier(supplierId = supplier?.SupplierID)
+                                    }) {
+                                        PaymentCard1(
+                                            payment = item,
+                                            onClick = { }
+                                        )
                                     }
-                                )
-                                is Payment -> PaymentCard(payment = item, onClick = { })
-                                is DebitNote -> ReturnCard(debitNote = item, onClick = { })
+                                    is DebitNote -> SwipeToDeleteContainer(onDelete = {
+                                        viewModel.updateRemainingBalance(
+                                            supplierId = supplier?.SupplierID ?: 0,
+                                            remainingAmount = supplier?.RemainingAmount?.plus(item.Amount) ?: 0
+                                        )
+                                        viewModel.deleteDebitNote(item)
+                                        viewModel.updateSelectedSupplier(supplierId = supplier?.SupplierID)
+                                    }) {
+                                        ReturnCard(debitNote = item, onClick = { })
+                                    }
+                                }
                             }
                         }
                     }
                 }
 
                 1 -> { // Invoices
-                    val filteredInvoices = when (invoiceStateIndex) {
-                        1 -> invoices.filter { it.PaymentStatus.equals("Pending", ignoreCase = true) }
-                        2 -> invoices.filter { it.PaymentStatus.equals("Partially Paid", ignoreCase = true) }
-                        3 -> invoices.filter { it.PaymentStatus.equals("Paid", ignoreCase = true) }
-                        else -> invoices
-                    }
 
-                    LazyColumn {
-                        items(filteredInvoices) { invoice ->
-                            InvoiceCard(invoice = invoice) {
-                                invoiceViewModel.updateSelectedInvoice(invoice)
-                                navigateToShowEditInvoice()
+                    if(invoices.isEmpty()){
+                        EmptyContent(
+                            description = "No Invoices Found",
+                            isButtonReq = false
+                        )
+                    }
+                    else{
+                        val filteredInvoices = when (invoiceStateIndex) {
+                            1 -> invoices.filter { it.PaymentStatus.equals("Pending", ignoreCase = true) }
+                            2 -> invoices.filter { it.PaymentStatus.equals("Partially Paid", ignoreCase = true) }
+                            3 -> invoices.filter { it.PaymentStatus.equals("Complete", ignoreCase = true) }
+                            else -> invoices
+                        }
+                        LazyColumn(
+                            modifier = Modifier.background(
+                                color = Color.White
+                            )
+                        ) {
+                            if(filteredInvoices.isEmpty()){
+                                item {
+                                    val description = when (invoiceStateIndex) {
+                                        1 -> "No Pending Invoices Found"
+                                        2 -> "No Partially Paid Invoices Found"
+                                        3 -> "No Complete Invoices Found"
+                                        else -> "No Invoices Found"
+                                    }
+                                    EmptyContent(
+                                        description = description,
+                                        isButtonReq = false
+                                    )
+                                }
+                            }
+                            else {
+                                items(filteredInvoices) { invoice ->
+                                    InvoiceCard(invoice = invoice) {
+                                        viewModel.updateSelectedInvoice(invoice)
+                                        navigateToShowEditInvoice()
+                                    }
+                                }
                             }
                         }
                     }
                 }
 
                 2 -> { // Payments
-                    LazyColumn {
-                        items(payments) { payment ->
-                            PaymentCard(payment = payment, onClick = { })
+
+                    if(payments.isEmpty()){
+                        EmptyContent(
+                            description = "No Payments Found",
+                            type = "Payments",
+                            isButtonReq = false
+                        )
+                    }
+                    else{
+                        LazyColumn(
+                            modifier = Modifier.background(
+                                color = Color.White
+                            )
+                        ) {
+                            items(payments) { payment ->
+                                SwipeToDeleteContainer(onDelete = {
+                                    viewModel.updateRemainingBalance(
+                                        supplierId = supplier?.SupplierID ?: 0,
+                                        remainingAmount = supplier?.RemainingAmount?.plus(payment.Amount) ?: 0
+                                    )
+                                    viewModel.deletePayment(payment)
+                                    viewModel.updateSelectedSupplier(supplierId = supplier?.SupplierID)
+                                }) {
+                                    PaymentCard1(
+                                        payment = payment,
+                                        onClick = { }
+                                    )
+                                }
+                            }
                         }
                     }
                 }
 
                 3 -> {
-                    LazyColumn {
-                        items(returns) { returnitem ->
-                            ReturnCard(
-                                debitNote = returnitem,
-                                onClick = { }
+                    if(returns.isEmpty()){
+                        EmptyContent(
+                            description = "No Returns Found",
+                            type = "Returns",
+                            isButtonReq = false
+                        )
+                    }
+                    else{
+                        LazyColumn(
+                            modifier = Modifier.background(
+                                color = Color.White
                             )
+                        ) {
+                            items(returns) { returnitem ->
+                                SwipeToDeleteContainer(onDelete = {
+                                    viewModel.updateRemainingBalance(
+                                        supplierId = supplier?.SupplierID ?: 0,
+                                        remainingAmount = supplier?.RemainingAmount?.plus(returnitem.Amount) ?: 0
+                                    )
+                                    viewModel.deleteDebitNote(returnitem)
+                                    viewModel.updateSelectedSupplier(supplierId = supplier?.SupplierID)
+                                }) {
+                                    ReturnCard(
+                                        debitNote = returnitem,
+                                        onClick = { }
+                                    )
+                                }
+                            }
                         }
                     }
                 }

@@ -31,28 +31,18 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.example.sdmenswear.Model.entity.BankAccount
-//import com.example.sdmenswear.Model.entity.EmptyCheck
 import com.example.sdmenswear.Model.entity.Invoice
 import com.example.sdmenswear.Model.entity.Supplier
-import com.example.sdmenswear.viewModel.BankAccountViewModel
-//import com.example.sdmenswear.viewModel.EmptyCheckViewModel
-import com.example.sdmenswear.viewModel.InvoiceViewModel
-import com.example.sdmenswear.viewModel.SearchScreenViewmodel
-import com.example.sdmenswear.viewModel.SupplierViewModel
+import com.example.sdmenswear.viewModel.MainViewModel
 
 @Composable
 fun SearchScreen(
     onBack: () -> Unit,
-    viewModel: SearchScreenViewmodel,
-    supplierViewModel: SupplierViewModel,
-    bankAccountViewModel: BankAccountViewModel,
-//    emptyCheckViewModel: EmptyCheckViewModel
+    viewModel: MainViewModel,
 ) {
-    val items by viewModel.items.observeAsState(emptyList())
+    val items by viewModel.searchItems.observeAsState(initial = emptyList())
 
     var query by remember { mutableStateOf("") }
 
@@ -72,7 +62,6 @@ fun SearchScreen(
     }
 
     Scaffold(
-        containerColor = Color(0xFFF5F5F5),
         topBar = {
             Icon(
                 imageVector = Icons.AutoMirrored.Filled.ArrowBack,
@@ -122,7 +111,7 @@ fun SearchScreen(
                         is Supplier -> SupplierItem(
                             supplier = item,
                             onBack = onBack,
-                            supplierViewModel = supplierViewModel
+                            supplierViewModel = viewModel
                         )
                         is Invoice -> InvoiceItem(
                             invoice = item
@@ -130,7 +119,7 @@ fun SearchScreen(
 
                         is BankAccount -> BankAccountItem(
                             x0 = item,
-                            bankAccountViewModel = bankAccountViewModel,
+                            bankAccountViewModel = viewModel,
                             onBack = onBack
                         )
 //                        is EmptyCheck -> EmptyCheckItem(
@@ -183,7 +172,7 @@ fun SearchScreen(
 @Composable
 fun BankAccountItem(
     x0: BankAccount,
-    bankAccountViewModel: BankAccountViewModel,
+    bankAccountViewModel: MainViewModel,
     onBack: () -> Unit
 ) {
     Column(
@@ -216,7 +205,7 @@ fun BankAccountItem(
 @Composable
 fun SupplierItem(
     supplier: Supplier,
-    supplierViewModel: SupplierViewModel,
+    supplierViewModel: MainViewModel,
     onBack: () -> Unit
 ) {
 
@@ -226,7 +215,7 @@ fun SupplierItem(
             .padding(vertical = 12.dp)
             .clickable(
                 onClick = {
-                     supplierViewModel.updateSelectedSupplier(
+                    supplierViewModel.updateSelectedSupplier(
                         supplierId = supplier.SupplierID
                     )
                     onBack()

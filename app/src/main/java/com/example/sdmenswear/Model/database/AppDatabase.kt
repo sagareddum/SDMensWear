@@ -23,9 +23,8 @@ import com.example.sdmenswear.Model.dao.PaymentDao
         Supplier::class, Invoice::class, Payment::class,
         DebitNote::class,
         BankAccount::class
-//        EmptyCheck::class
     ],
-    version = 3,
+    version = 4,
     exportSchema = false
 )
 abstract class AppDatabase : RoomDatabase() {
@@ -34,7 +33,6 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun paymentDao(): PaymentDao
     abstract fun debitNoteDao(): DebitNoteDao
     abstract fun bankAccountDao(): BankAccountDao
-//    abstract fun emptyCheckDao(): EmptyCheckDao
 
     companion object {
         @Volatile private var INSTANCE: AppDatabase? = null
@@ -44,7 +42,7 @@ abstract class AppDatabase : RoomDatabase() {
                 INSTANCE ?: Room.databaseBuilder(
                     context.applicationContext,
                     AppDatabase::class.java,
-                    "cloth_store_db3"
+                    "cloth_store_db4"
                 ).build().also { INSTANCE = it }
             }
         }

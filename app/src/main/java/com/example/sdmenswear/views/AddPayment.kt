@@ -26,6 +26,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.livedata.observeAsState
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -36,19 +37,14 @@ import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.TextFieldValue
-import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.sdmenswear.Model.entity.Payment
-import com.example.sdmenswear.viewModel.BankAccountViewModel
-//import com.example.sdmenswear.viewModel.EmptyCheckViewModel
-import com.example.sdmenswear.viewModel.PaymentViewModel
-import com.example.sdmenswear.viewModel.SearchScreenViewmodel
-import com.example.sdmenswear.viewModel.SupplierViewModel
+import com.example.sdmenswear.viewModel.MainViewModel
 
 @Composable
 fun PaymentModeSelector(
-    selectedMode: String,
+    selectedMode: String?,
     onModeSelected: (String) -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -56,7 +52,7 @@ fun PaymentModeSelector(
 
     Row(
         modifier = modifier
-            .padding(top = 16.dp , start = 16.dp, end = 16.dp)
+            .padding(top = 16.dp, start = 16.dp, end = 16.dp)
             .border(
                 width = 1.dp,
                 color = Color(0xFFE0E0E0),
@@ -94,28 +90,21 @@ fun PaymentModeSelector(
 
 @Composable
 fun AddPaymentScreen(
-    viewModel: PaymentViewModel,
-    searchScreenViewmodel: SearchScreenViewmodel,
+    viewModel: MainViewModel,
     navigateToSearchScreen : () -> Unit,
-    supplierViewModel: SupplierViewModel,
-    bankAccountViewModel: BankAccountViewModel,
-//    emptyCheckViewModel: EmptyCheckViewModel
+    navigateToHomeScreen: () -> Unit
 ){
 
-    var selectedMode by remember { mutableStateOf("Online") }
     var paymentDate by remember { mutableStateOf(getTodayDate()) }
     var amount by remember { mutableStateOf(TextFieldValue("")) }
     var checkNumber by remember { mutableStateOf(TextFieldValue("")) }
 
-    val bankAccount by bankAccountViewModel.selectedBankAccount.observeAsState()
-//    val emptyCheck by emptyCheckViewModel.selectedEmptyCheck.observeAsState()
-    val supplier by supplierViewModel.selectedSupplier.observeAsState()
-
-
-
+    val type by viewModel.selectedPaymentModeType.observeAsState()
+    val bankAccount by viewModel.selectedBankAccount.observeAsState()
+    val remainingAmount by viewModel.selectedSupplierRB.observeAsState()
+    val supplier by viewModel.selectedSupplier.observeAsState()
 
     Scaffold(
-        containerColor = Color(0xFFF5F5F5), // Light grey background
         topBar = {
             Icon(
                 imageVector = Icons.AutoMirrored.Filled.ArrowBack,
@@ -123,12 +112,16 @@ fun AddPaymentScreen(
                 modifier = Modifier
                     .padding(WindowInsets.statusBars.asPaddingValues())
                     .padding(16.dp)
+                    .clickable {
+                        navigateToHomeScreen()
+                    }
             )
         }
     ) {
             innerPadding ->
         Column(
-            modifier = Modifier.padding(innerPadding)
+            modifier = Modifier
+                .padding(innerPadding)
                 .padding(16.dp)
         ) {
 
@@ -151,7 +144,7 @@ fun AddPaymentScreen(
                     text = if(supplier != null) supplier!!.Name else "Select Supplier",
                     enabled = true,
                     onClick = {
-                        searchScreenViewmodel.loadSuppliers()
+                        viewModel.loadSuppliers()
                         navigateToSearchScreen()
                     }
                 )
@@ -164,9 +157,9 @@ fun AddPaymentScreen(
                     }
                 )
                 PaymentModeSelector(
-                    selectedMode = selectedMode,
+                    selectedMode = type,
                     onModeSelected = {
-                        selectedMode = it
+                        viewModel.updateSelectedPaymentMode(it)
                     }
                 )
 
@@ -181,11 +174,11 @@ fun AddPaymentScreen(
                     fontSize = 20,
                     height = 52,
                     onClick = {
-                        searchScreenViewmodel.loadCards()
+                        viewModel.loadCards()
                         navigateToSearchScreen()
                     }
                 )
-                if(selectedMode == "Check"){
+                if(type == "Check"){
                     AppTextbox(
                         heading = "Check Number",
                         placeholder = "Enter Here",
@@ -200,13 +193,15 @@ fun AddPaymentScreen(
                     placeholder = "Enter Here",
                     enabled = true,
                     value = amount,
-                    onValueChange = { amount = it }
+                    onValueChange = { amount = it },
+                    isAmount = true,
+                    isNumarical = true
                 )
 
                 Button(
                     onClick = {
-                        val supplierId = supplierViewModel.selectedSupplier.value?.SupplierID
-                        val amountValue = amount.text.toDoubleOrNull()
+                        val supplierId = viewModel.selectedSupplier.value?.SupplierID
+                        val amountValue = formattedAmountToDouble(amount.text)
 
                         // Basic validation
                         if (supplierId == null) {
@@ -215,11 +210,11 @@ fun AddPaymentScreen(
                             return@Button
                         }
 
-                        if (amountValue == null || amountValue <= 0) {
+                        if (amountValue <= 0) {
 
                             return@Button
                         }
-                        val selectedBankAccountId = bankAccountViewModel.selectedBankAccount.value?.BankAccountID
+                        val selectedBankAccountId = viewModel.selectedBankAccount.value?.BankAccountID
 
                         if (selectedBankAccountId == null) {
 
@@ -230,12 +225,19 @@ fun AddPaymentScreen(
                             Payment(
                                 SupplierID = supplierId,
                                 PaymentDate = paymentDate,
-                                PaymentMode = selectedMode,
+                                PaymentMode = type?:"Office",
                                 Amount = amountValue,
                                 BankAccountID = selectedBankAccountId,
-                                CheckNo = if (selectedMode == "Check") checkNumber.text else null
+                                CheckNo = if (type == "Check") checkNumber.text else null,
+                                SupplierName = supplier?.Name ?: "",
+                                BankName = bankAccount?.BankName ?: ""
                             )
                         )
+                        viewModel.updateRemainingBalance(
+                            supplierId = supplierId,
+                            remainingAmount = remainingAmount?.minus(amountValue) ?: 0
+                        )
+                        navigateToHomeScreen()
                     },
                     colors = ButtonDefaults.buttonColors(
                         containerColor = Color.Black,
@@ -243,7 +245,8 @@ fun AddPaymentScreen(
                     ),
                     shape = RoundedCornerShape(12.dp),
                     contentPadding = PaddingValues(horizontal = 20.dp, vertical = 8.dp),
-                    modifier = Modifier.fillMaxWidth()
+                    modifier = Modifier
+                        .fillMaxWidth()
                         .padding(16.dp)
                 ) {
                     Text(

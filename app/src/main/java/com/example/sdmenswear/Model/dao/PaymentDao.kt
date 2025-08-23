@@ -1,9 +1,12 @@
 package com.example.sdmenswear.Model.dao
 
 
-import androidx.lifecycle.LiveData
-import androidx.room.*
-import com.example.sdmenswear.Model.entity.Invoice
+import androidx.room.Dao
+import androidx.room.Delete
+import androidx.room.Insert
+import androidx.room.OnConflictStrategy
+import androidx.room.Query
+import androidx.room.Update
 import com.example.sdmenswear.Model.entity.Payment
 
 
@@ -13,7 +16,7 @@ interface PaymentDao {
     suspend fun insertPayment(payment: Payment)
 
     @Query("SELECT * FROM Payments")
-    fun getAllPayments(): LiveData<List<Payment>>
+    suspend fun getAllPayments(): List<Payment>
 
     @Delete
     suspend fun deletePayment(payment: Payment)
@@ -23,4 +26,7 @@ interface PaymentDao {
 
     @Query("SELECT * FROM Payments WHERE SupplierId = :supplierId")
     suspend fun getPaymentsForSupplier(supplierId: Int): List<Payment>
+
+
+
 }

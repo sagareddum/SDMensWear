@@ -1,5 +1,6 @@
 package com.example.sdmenswear.views
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -8,6 +9,8 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -27,16 +30,19 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.livedata.observeAsState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.sdmenswear.Model.entity.Supplier
-import com.example.sdmenswear.viewModel.SupplierViewModel
+import com.example.sdmenswear.R
+import com.example.sdmenswear.viewModel.MainViewModel
 
 
 @Composable
@@ -91,14 +97,14 @@ fun SupplierCard(
             // Info Rows
             InfoRow(
                 label = "Opening Balance",
-                value = "₹${supplier.OpeningBalance}"
+                value = "₹${formatIndianAmount(supplier.OpeningBalance.toString())}"
             )
 
             Spacer(modifier = Modifier.height(8.dp))
 
             InfoRow(
                 label = "Remaining Amount",
-                value = "₹${supplier.RemainingAmount}"
+                value = "₹${formatIndianAmount(supplier.RemainingAmount.toString())}"
             )
         }
     }
@@ -133,12 +139,13 @@ fun InfoRow(label: String, value: String) {
 fun SuppliersScreen(
     navigateToSupplierDetails: () -> Unit,
     navigateToAddEditSupplier: () -> Unit,
-    viewModel: SupplierViewModel
+    navigateToHomeScreen: () -> Unit,
+    viewModel: MainViewModel
 ){
     val suppliers by viewModel.suppliers.observeAsState(emptyList())
 
     Scaffold(
-        containerColor = Color(0xFFF5F5F5), // Light grey background
+        containerColor = Color.White,
         topBar = {
             Icon(
                 imageVector = Icons.AutoMirrored.Filled.ArrowBack,
@@ -146,12 +153,15 @@ fun SuppliersScreen(
                 modifier = Modifier
                     .padding(WindowInsets.statusBars.asPaddingValues())
                     .padding(16.dp)
+                    .clickable {
+                        navigateToHomeScreen()
+                    }
             )
         }
-    ) {
-        innerPadding ->
+    ) { innerPadding ->
         Column(
-            modifier = Modifier.padding(innerPadding)
+            modifier = Modifier
+                .padding(innerPadding)
                 .padding(16.dp)
         ) {
             Row(
@@ -188,20 +198,37 @@ fun SuppliersScreen(
 
             Spacer(modifier = Modifier.height(16.dp))
 
-            LazyColumn {
-                item{ Spacer(modifier = Modifier.height(16.dp)) }
-                items(suppliers){
-                    supplier ->
-                    SupplierCard(
-                        supplier = supplier,
-                        onClick = {
-                            viewModel.updateSelectedSupplier(supplier.SupplierID)
-                            navigateToSupplierDetails()
-                        }
+            if(suppliers.isEmpty()){
+                Column(
+                    modifier = Modifier
+                        .fillMaxSize(),
+                    verticalArrangement = Arrangement.Center,
+                    horizontalAlignment = Alignment.CenterHorizontally
+                ) {
+                    EmptyContent(
+                        onAddClick = navigateToAddEditSupplier,
+                        description = "No Suppliers Added",
+                        type = "Supplier",
+                        icon = painterResource(id = R.drawable.person)
                     )
+                }
+            }
+            else{
+                LazyColumn(
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                    modifier = Modifier.background(Color.White).fillMaxHeight()
+                ) {
+                    items(suppliers) { supplier ->
+                        SupplierCard(
+                            supplier = supplier,
+                            onClick = {
+                                viewModel.updateSelectedSupplier(supplier.SupplierID)
+                                navigateToSupplierDetails()
+                            }
+                        )
+                    }
                 }
             }
         }
     }
 }
-

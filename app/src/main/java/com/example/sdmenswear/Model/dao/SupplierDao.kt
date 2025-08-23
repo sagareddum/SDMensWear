@@ -26,5 +26,6 @@ interface SupplierDao {
     @Query("SELECT * FROM Suppliers WHERE SupplierID = :id")
     suspend fun getSupplierById(id: Int): Supplier?
 
-
+    @Query("UPDATE Suppliers SET RemainingAmount = :remainingAmount WHERE SupplierID = :supplierId")
+    suspend fun updateRemainingBalance(supplierId: Int, remainingAmount: Int)
 }

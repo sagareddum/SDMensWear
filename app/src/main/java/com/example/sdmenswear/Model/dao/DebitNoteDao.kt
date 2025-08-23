@@ -16,7 +16,7 @@ interface DebitNoteDao {
     suspend fun insertDebitNote(debitNote: DebitNote)
 
     @Query("SELECT * FROM DebitNotes")
-    fun getAllDebitNotes(): LiveData<List<DebitNote>>
+    suspend fun getAllDebitNotes(): List<DebitNote>
 
     @Delete
     suspend fun deleteDebitNote(debitNote: DebitNote)

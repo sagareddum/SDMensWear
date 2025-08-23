@@ -10,8 +10,8 @@ data class Supplier(
     val Address: String?,
     val City: String?,
     val Phone: String?,
-    val OpeningBalance: Double,
-    val RemainingAmount: Double,
+    val OpeningBalance: Int,
+    val RemainingAmount: Int,
     val BankAccountNumber: String?,
     val BankName: String?
 )

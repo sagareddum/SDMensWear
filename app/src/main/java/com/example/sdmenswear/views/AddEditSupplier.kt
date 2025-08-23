@@ -1,6 +1,7 @@
 package com.example.sdmenswear.views
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -11,6 +12,7 @@ import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.lazy.LazyColumn
@@ -23,11 +25,10 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextField
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.livedata.observeAsState
-import androidx.compose.runtime.mutableDoubleStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -38,31 +39,40 @@ import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.TextFieldValue
-import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.sdmenswear.Model.entity.Supplier
-import com.example.sdmenswear.viewModel.SupplierViewModel
+import com.example.sdmenswear.viewModel.MainViewModel
 
 @Composable
 fun SupplierDetailsScreen(
-    viewModel: SupplierViewModel
+    viewModel: MainViewModel,
+    navigateToSuppliersScreen: () -> Unit
 ) {
     val supplier by viewModel.selectedSupplier.observeAsState(null)
     var name by remember { mutableStateOf(TextFieldValue(supplier?.Name ?: "")) }
     var address by remember { mutableStateOf(TextFieldValue(supplier?.Address ?: "")) }
     var city by remember { mutableStateOf(TextFieldValue(supplier?.City ?: "")) }
     var phone by remember { mutableStateOf(TextFieldValue(supplier?.Phone ?: "")) }
-    var openingBalance by remember { mutableStateOf(TextFieldValue(supplier?.OpeningBalance?.toString() ?: "")) }
-    var remainingAmount by remember { mutableStateOf(TextFieldValue(supplier?.RemainingAmount?.toString() ?: "")) }
+    var openingBalance by remember { mutableStateOf(TextFieldValue(supplier?.OpeningBalance?.toString()?.let { formatIndianAmount(it) } ?: "")) }
     var bankName by remember { mutableStateOf(TextFieldValue(supplier?.BankName ?: "")) }
     var bankAccountNumber by remember { mutableStateOf(TextFieldValue(supplier?.BankAccountNumber ?: "")) }
 
+    val openingBalanceDouble by viewModel.selectedSupplierOB.observeAsState()
+    val remainingBalanceDouble by viewModel.selectedSupplierRB.observeAsState()
+    val supplierSaved by viewModel.supplierSaved.observeAsState()
 
 
+
+    LaunchedEffect(supplierSaved) {
+        if(supplierSaved == true){
+            viewModel.resetSupplierSaved()
+            navigateToSuppliersScreen()
+        }
+    }
 
     Scaffold(
-        containerColor = Color(0xFFF5F5F5),
         topBar = {
             Icon(
                 imageVector = Icons.AutoMirrored.Filled.ArrowBack,
@@ -70,14 +80,18 @@ fun SupplierDetailsScreen(
                 modifier = Modifier
                     .padding(WindowInsets.statusBars.asPaddingValues())
                     .padding(16.dp)
+                    .clickable {
+                        navigateToSuppliersScreen()
+                    }
             )
         }
     ) { innerPadding ->
 
         LazyColumn(
             modifier = Modifier
-                .padding(innerPadding)
                 .fillMaxSize()
+                .padding(innerPadding)
+                .imePadding()
         ) {
             item {
                 // Header
@@ -115,8 +129,11 @@ fun SupplierDetailsScreen(
                                         Address = address.text,
                                         City = city.text,
                                         Phone = phone.text,
-                                        OpeningBalance = openingBalance.text.toDouble(),
-                                        RemainingAmount = remainingAmount.text.toDouble(),
+                                        OpeningBalance = formattedAmountToDouble(openingBalance.text),
+                                        RemainingAmount = (
+                                                remainingBalanceDouble?.plus(
+                                                    formattedAmountToDouble(openingBalance.text)) ?: 0
+                                                ) - openingBalanceDouble!!,
                                         BankName = bankName.text,
                                         BankAccountNumber = bankAccountNumber.text
                                     )
@@ -129,8 +146,8 @@ fun SupplierDetailsScreen(
                                         Address = address.text,
                                         City = city.text,
                                         Phone = phone.text,
-                                        OpeningBalance = openingBalance.text.toDouble(),
-                                        RemainingAmount = remainingAmount.text.toDouble(),
+                                        OpeningBalance = formattedAmountToDouble(openingBalance.text),
+                                        RemainingAmount = formattedAmountToDouble(openingBalance.text),
                                         BankName = bankName.text,
                                         BankAccountNumber = bankAccountNumber.text
                                     )
@@ -200,15 +217,8 @@ fun SupplierDetailsScreen(
                         enabled = true,
                         value = openingBalance,
                         onValueChange = { openingBalance = it },
-                        isNumarical = true
-                    )
-                    AppTextbox(
-                        heading = "Remaining Amount",
-                        placeholder = "Enter Remaining Amount",
-                        enabled = true,
-                        value = remainingAmount,
-                        onValueChange = { remainingAmount = it },
-                        isNumarical = true
+                        isNumarical = true,
+                        isAmount = true
                     )
 
                     AppTextbox(
@@ -237,5 +247,3 @@ fun SupplierDetailsScreen(
         }
     }
 }
-
-

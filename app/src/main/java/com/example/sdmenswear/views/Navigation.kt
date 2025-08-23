@@ -1,33 +1,25 @@
 package com.example.sdmenswear.views
 
+import androidx.compose.animation.AnimatedContentTransitionScope
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.runtime.Composable
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
-import com.example.sdmenswear.viewModel.BankAccountViewModel
-import com.example.sdmenswear.viewModel.EmptyCheckViewModel
-import com.example.sdmenswear.viewModel.InvoiceViewModel
-import com.example.sdmenswear.viewModel.PaymentViewModel
-import com.example.sdmenswear.viewModel.SearchScreenViewmodel
-import com.example.sdmenswear.viewModel.SupplierViewModel
+import com.example.sdmenswear.viewModel.MainViewModel
 import kotlinx.serialization.Serializable
 
 @Serializable
 object homeScreen
 
-@Serializable
-object personalDetails
-
-@Serializable
-object profile
 
 @Serializable
 object bankDetails
 
-@Serializable
-object checkDetails
 
 @Serializable
 object suppliers
@@ -50,27 +42,39 @@ object addEditSupplier
 @Serializable
 object searchScreen
 
+@Serializable
+object pendingInvoices
+
+
 @Composable
 fun NavController(
     innerPadding: PaddingValues
 ){
     val navController = rememberNavController()
-    val bankAccountViewModel : BankAccountViewModel = hiltViewModel()
-    val supplierViewModel : SupplierViewModel = hiltViewModel()
-//    val emptyCheckViewModel : EmptyCheckViewModel = hiltViewModel()
-    val searchScreenViewmodel : SearchScreenViewmodel = hiltViewModel()
-    val invoiceViewModel : InvoiceViewModel = hiltViewModel()
-    val paymentViewModel : PaymentViewModel = hiltViewModel()
+    val viewModel : MainViewModel = hiltViewModel()
 
     NavHost(
         navController = navController,
         startDestination = homeScreen
     ){
-        composable<homeScreen>{
+        composable<homeScreen>(
+            enterTransition = {
+                slideInHorizontally(
+                    initialOffsetX = { -it },
+                    animationSpec = tween(300)
+                )
+            },
+            exitTransition = {
+                slideOutHorizontally(
+                    targetOffsetX = { -it },
+                    animationSpec = tween(300)
+                )
+            }
+        ){
             HomeScreen(
                 innerPadding = innerPadding,
-                navigateToProfile = {
-                    navController.navigate(profile)
+                navigateToBankDetails = {
+                    navController.navigate(bankDetails)
                 },
                 navigateToSuppliers = {
                     navController.navigate(suppliers)
@@ -84,48 +88,105 @@ fun NavController(
                 navigateToAddPayment = {
                     navController.navigate(addPayment)
                 },
-                invoiceViewModel = invoiceViewModel,
-                supplierViewModel = supplierViewModel,
-                bankAccountViewModel = bankAccountViewModel
+                navigateToPendingInvoices = {
+                    navController.navigate(pendingInvoices)
+                },
+                viewModel = viewModel,
+
             )
         }
-        composable<personalDetails>{
-            PersonalDetailsScreen()
-        }
+//        composable<personalDetails>{
+//            PersonalDetailsScreen(
+//                navigateToProfile = {
+//                    navController.navigate(profile)
+//                }
+//            )
+//        }
 
-        composable<profile>{
-            ProfileScreen(
-                navigation = { it ->
-                    when(it){
-                        "personalDetails" -> {
-                            navController.navigate(personalDetails)
-                        }
-                        "bankDetails" -> {
-                            navController.navigate(bankDetails)
-                        }
-                        "checkDetails" -> {
-                            navController.navigate(checkDetails)
-                        }
-                        "settings" -> {
-                        }
-                    }
+//        composable<profile>{
+//            ProfileScreen(
+//                navigation = {
+//                    when(it){
+//                        "personalDetails" -> {
+//                            navController.navigate(personalDetails)
+//                        }
+//                        "bankDetails" -> {
+//                            navController.navigate(bankDetails)
+//                        }
+////                        "checkDetails" -> {
+////                            navController.navigate(checkDetails)
+////                        }
+//                        "settings" -> {
+//                        }
+//                    }
+//                },
+//                onBack = {
+//                    navController.popBackStack()
+//                }
+//            )
+//        }
+
+        composable<bankDetails>(
+            enterTransition = {
+                slideInHorizontally(
+                    initialOffsetX = { it },
+                    animationSpec = tween(300)
+                )
+            },
+            exitTransition = {
+                slideOutHorizontally(
+                    targetOffsetX = { it },
+                    animationSpec = tween(300)
+                )
+            }
+        ){
+            MyBankAccountsScreen(
+                viewModel = viewModel,
+                navigateToHomeScreen = {
+                    navController.navigate(homeScreen)
                 }
             )
         }
 
-        composable<bankDetails>{
-            MyBankAccountsScreen(
-                viewModel = bankAccountViewModel
-            )
-        }
 
-//        composable<checkDetails>{
-//            MyEmptyChecksScreen(
-//                viewModel = emptyCheckViewModel
-//            )
-//        }
-
-        composable<suppliers>{
+        composable<suppliers>(
+            enterTransition = {
+                when (initialState.destination.route) {
+                    "com.example.sdmenswear.views.addEditSupplier" -> {
+                        // Coming back from addEditSupplier - slide in from left
+                        slideInHorizontally(
+                            initialOffsetX = { -it },
+                            animationSpec = tween(300)
+                        )
+                    }
+                    else -> {
+                        // Coming from other screens - slide in from right
+                        slideInHorizontally(
+                            initialOffsetX = { it },
+                            animationSpec = tween(300)
+                        )
+                    }
+                }
+            },
+            exitTransition = {
+                when (targetState.destination.route) {
+                    "com.example.sdmenswear.views.addEditSupplier" -> {
+                        // Going to addEditSupplier - slide out to left
+                        slideOutHorizontally(
+                            targetOffsetX = { -it },
+                            animationSpec = tween(300)
+                        )
+                    }
+                    else -> {
+                        // Going to other screens - slide out to right
+                        slideOutHorizontally(
+                            targetOffsetX = { it },
+                            animationSpec = tween(300)
+                        )
+                    }
+                }
+            }
+        ){
             SuppliersScreen(
                 navigateToSupplierDetails = {
                     navController.navigate(supplierDetails)
@@ -133,67 +194,182 @@ fun NavController(
                 navigateToAddEditSupplier = {
                     navController.navigate(addEditSupplier)
                 },
-                viewModel = supplierViewModel
+                viewModel = viewModel,
+                navigateToHomeScreen = {
+                    navController.navigate(homeScreen)
+                }
             )
         }
-        composable<supplierDetails>{
+        composable<supplierDetails>(
+            enterTransition = {
+                slideInHorizontally(
+                    initialOffsetX = { it },
+                    animationSpec = tween(300)
+                )
+            },
+            exitTransition = {
+                slideOutHorizontally(
+                    targetOffsetX = { it },
+                    animationSpec = tween(300)
+                )
+            }
+        ){
             SupplierScreen(
                 navigateToAddEditSupplier = {
                     navController.navigate(addEditSupplier)
                 },
-                viewModel = supplierViewModel,
-                invoiceViewModel = invoiceViewModel,
+                viewModel = viewModel,
                 navigateToShowEditInvoice = {
                     navController.navigate(showEditInvoice)
+                },
+                navigateToSuppliersScreen = {
+                    navController.navigate(suppliers)
                 }
             )
         }
 
-        composable<showEditInvoice>{
-            ShowEditInvoive(
-                viewModel = invoiceViewModel,
-                supplierViewModel = supplierViewModel
+        composable<showEditInvoice>(
+            enterTransition = {
+                slideInHorizontally(
+                    initialOffsetX = { it },
+                    animationSpec = tween(300)
+                )
+            },
+            exitTransition = {
+                slideOutHorizontally(
+                    targetOffsetX = { it },
+                    animationSpec = tween(300)
+                )
+            }
+        ){
+            ShowEditInvoice(
+                viewModel = viewModel,
+                navigateToSupplierDetailsScreen = {
+                    navController.navigate(supplierDetails)
+                },
+                onAndroidBackClicked = {
+                    navController.popBackStack()
+                },
             )
         }
-        composable<addInvoice>{
+        composable<addInvoice>(
+            enterTransition = {
+                slideInHorizontally(
+                    initialOffsetX = { it },
+                    animationSpec = tween(300)
+                )
+            },
+            exitTransition = {
+                slideOutHorizontally(
+                    targetOffsetX = { it },
+                    animationSpec = tween(300)
+                )
+            }
+        ){
             AddInvoiceScreen(
-                searchScreenViewmodel = searchScreenViewmodel,
                 navigateToSearchScreen = {
                     navController.navigate(searchScreen)
                 },
-                viewModel = invoiceViewModel,
-                supplierViewModel = supplierViewModel
+                viewModel = viewModel,
+                navigateToHomeScreen = {
+                    navController.navigate(homeScreen)
+                }
             )
         }
 
-        composable<addPayment>{
+        composable<addPayment>(
+            enterTransition = {
+                slideInHorizontally(
+                    initialOffsetX = { it },
+                    animationSpec = tween(300)
+                )
+            },
+            exitTransition = {
+                slideOutHorizontally(
+                    targetOffsetX = { it },
+                    animationSpec = tween(300)
+                )
+            }
+        ){
             AddPaymentScreen(
-                viewModel = paymentViewModel,
-                supplierViewModel = supplierViewModel,
-                searchScreenViewmodel = searchScreenViewmodel,
+                viewModel = viewModel,
                 navigateToSearchScreen = {
                     navController.navigate(searchScreen)
                 },
-                bankAccountViewModel = bankAccountViewModel
+                navigateToHomeScreen = {
+                    navController.navigate(homeScreen)
+                }
             )
         }
 
-        composable<addEditSupplier>{
+        composable<addEditSupplier>(
+            enterTransition = {
+                slideInHorizontally(
+                    initialOffsetX = { it },
+                    animationSpec = tween(300)
+                )
+            },
+            exitTransition = {
+                slideOutHorizontally(
+                    targetOffsetX = { it },
+                    animationSpec = tween(300)
+                )
+            }
+        ){
             SupplierDetailsScreen(
-                viewModel = supplierViewModel
+                viewModel = viewModel,
+                navigateToSuppliersScreen = {
+                    navController.popBackStack()
+                }
             )
         }
 
-        composable <searchScreen>{
+        composable <searchScreen>(
+            enterTransition = {
+                slideInHorizontally(
+                    initialOffsetX = { it },
+                    animationSpec = tween(300)
+                )
+            },
+            exitTransition = {
+                slideOutHorizontally(
+                    targetOffsetX = { it },
+                    animationSpec = tween(300)
+                )
+            }
+        ){
             SearchScreen(
-                viewModel = searchScreenViewmodel,
+                viewModel = viewModel,
                 onBack = {
                     navController.popBackStack()
                 },
-                supplierViewModel = supplierViewModel,
-                bankAccountViewModel = bankAccountViewModel,
+            )
+        }
+
+        composable<pendingInvoices>(
+            enterTransition = {
+                slideInHorizontally(
+                    initialOffsetX = { it },
+                    animationSpec = tween(300)
+                )
+            },
+            exitTransition = {
+                slideOutHorizontally(
+                    targetOffsetX = { it },
+                    animationSpec = tween(300)
+                )
+            }
+        ){
+            PendingInvoicesScreen(
+                innerPadding = innerPadding,
+                navigateBack = {
+                    navController.popBackStack()
+                },
+                navigateToShowEditInvoice = {
+                    navController.navigate(showEditInvoice)
+                },
+                viewModel = viewModel
             )
         }
     }
 }
-

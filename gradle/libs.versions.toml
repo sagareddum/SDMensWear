@@ -1,8 +1,10 @@
 [versions]
 activityComposeVersion = "1.10.1"
-agp = "8.9.1"
+agp = "8.5.0"
 androidxActivityCompose = "1.7.2"
+androidxMaterial3 = "1.2.0"
 coreKtxVersion = "1.15.0"
+foundation = "1.8.3"
 hiltAndroid = "2.51.1"
 hiltAndroidVersion = "2.48"
 hiltCompiler = "2.51.1"
@@ -20,6 +22,7 @@ lifecycleRuntimeKtx = "2.8.7"
 activityCompose = "1.10.1"
 composeBom = "2025.03.01"
 lifecycleRuntimeKtxVersion = "2.6.2"
+material = "1.12.0"
 material3 = "1.3.1"
 material3Version = "1.1.1"
 navigationCompose = "2.8.9"
@@ -30,16 +33,19 @@ serialization = "1.6.3"
 composeNavigation = "2.8.9"
 ui = "1.7.8"
 uiVersion = "1.5.0"
+places = "4.3.1"
 
 [libraries]
 #noinspection SimilarGradleDependency
 androidx-activity-compose-v172 = { module = "androidx.activity:activity-compose", version.ref = "androidxActivityCompose" }
 androidx-activity-compose-v182 = { module = "androidx.activity:activity-compose", version.ref = "activityComposeVersion" }
 #noinspection SimilarGradleDependency
+androidx-compose-material3-material3 = { module = "androidx.compose.material3:material3" }
 androidx-core-ktx = { group = "androidx.core", name = "core-ktx", version.ref = "coreKtx" }
 #noinspection SimilarGradleDependency
 androidx-core-ktx-v1120 = { module = "androidx.core:core-ktx", version.ref = "coreKtxVersion" }
 #noinspection SimilarGradleDependency
+androidx-foundation = { module = "androidx.compose.foundation:foundation", version.ref = "foundation" }
 androidx-hilt-compiler = { module = "androidx.hilt:hilt-compiler", version.ref = "hiltNavigationCompose" }
 androidx-hilt-lifecycle-viewmodel = { module = "androidx.hilt:hilt-lifecycle-viewmodel", version.ref = "hiltLifecycleViewmodel" }
 androidx-hilt-navigation-compose = { module = "androidx.hilt:hilt-navigation-compose", version.ref = "hiltNavigationCompose" }
@@ -54,6 +60,7 @@ androidx-lifecycle-viewmodel-compose = { module = "androidx.lifecycle:lifecycle-
 androidx-lifecycle-viewmodel-ktx = { module = "androidx.lifecycle:lifecycle-viewmodel-ktx", version.ref = "lifecycleRuntimeKtx" }
 androidx-lifecycle-viewmodel-savedstate = { module = "androidx.lifecycle:lifecycle-viewmodel-savedstate", version.ref = "lifecycleRuntimeKtx" }
 androidx-material3-v111 = { module = "androidx.compose.material3:material3", version.ref = "material3Version" }
+androidx-material3-v120 = { module = "androidx.compose.material3:material3", version.ref = "androidxMaterial3" }
 androidx-navigation-compose = { module = "androidx.navigation:navigation-compose", version.ref = "navigationCompose" }
 androidx-room-compiler = { module = "androidx.room:room-compiler", version.ref = "roomCompiler" }
 androidx-room-ktx = { module = "androidx.room:room-ktx", version.ref = "roomCompiler" }
@@ -81,10 +88,12 @@ androidx-ui-test-junit4 = { group = "androidx.compose.ui", name = "ui-test-junit
 androidx-material3 = { group = "androidx.compose.material3", name = "material3" }
 kotlinx-serialization-json = { module = "org.jetbrains.kotlinx:kotlinx-serialization-json", version.ref = "kotlinxSerializationJson" }
 #noinspection SimilarGradleDependency
+material = { module = "com.google.android.material:material", version.ref = "material" }
 material3 = { module = "androidx.compose.material3:material3", version.ref = "material3" }
 #noinspection SimilarGradleDependency
 navigation-compose = { module = "androidx.navigation:navigation-compose", version.ref = "composeNavigation" }
 ui = { module = "androidx.compose.ui:ui", version.ref = "ui" }
+places = { group = "com.google.android.libraries.places", name = "places", version.ref = "places" }
 [plugins]
 android-application = { id = "com.android.application", version.ref = "agp" }
 kotlin-android = { id = "org.jetbrains.kotlin.android", version.ref = "kotlin" }

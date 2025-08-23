@@ -13,7 +13,8 @@ data class Invoice(
     val SupplierID: Int,
     val InvoiceNumber: String,
     val InvoiceDate: String,
-    val Amount: Double,
+    val Amount: Int,
     val PaymentStatus: String = "Pending",
-    val PaymentReminderDays: Int = 45
+    val PaymentReminderDays: Int = 45,
+    val SupplierName : String
 )

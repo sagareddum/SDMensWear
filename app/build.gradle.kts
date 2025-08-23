@@ -61,6 +61,11 @@ dependencies {
     implementation(libs.androidx.ui.tooling.preview)
     implementation(libs.material3)
     implementation(libs.androidx.material3)
+    implementation(libs.androidx.material3.v120)
+    implementation(libs.androidx.foundation)
+    implementation(libs.androidx.compose.material3.material3)
+    implementation(libs.material) // or latest
+
 
     // LiveData with Compose
     implementation(libs.androidx.runtime.livedata)
@@ -76,6 +81,7 @@ dependencies {
     implementation(libs.androidx.lifecycle.viewmodel.compose)
     implementation(libs.androidx.lifecycle.runtime.compose)
     implementation(libs.androidx.lifecycle.viewmodel.savedstate)
+    implementation(libs.places)
     ksp(libs.androidx.lifecycle.compiler)
 
     // Room

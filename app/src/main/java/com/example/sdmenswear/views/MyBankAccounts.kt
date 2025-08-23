@@ -31,6 +31,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.livedata.observeAsState
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -38,13 +39,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import com.example.sdmenswear.Model.entity.BankAccount
-import com.example.sdmenswear.viewModel.BankAccountViewModel
-import androidx.compose.runtime.livedata.observeAsState
-import androidx.compose.ui.text.input.TextFieldValue
+import com.example.sdmenswear.viewModel.MainViewModel
 
 @Composable
 fun BankCard(
@@ -116,7 +116,8 @@ fun BankCard(
 
 @Composable
 fun MyBankAccountsScreen(
-    viewModel: BankAccountViewModel
+    viewModel: MainViewModel,
+    navigateToHomeScreen : ()->Unit
 ) {
     var showDialog by remember { mutableStateOf(false) }
     var selectedBankAccount by remember { mutableStateOf<BankAccount?>(null) }
@@ -125,7 +126,6 @@ fun MyBankAccountsScreen(
 
 
     Scaffold(
-        containerColor = Color(0xFFF5F5F5),
         topBar = {
             Icon(
                 imageVector = Icons.AutoMirrored.Filled.ArrowBack,
@@ -133,6 +133,10 @@ fun MyBankAccountsScreen(
                 modifier = Modifier
                     .padding(WindowInsets.statusBars.asPaddingValues())
                     .padding(16.dp)
+                    .clickable {
+                        selectedBankAccount = null
+                        navigateToHomeScreen()
+                    }
             )
         }
     ) { innerPadding ->
@@ -274,7 +278,8 @@ fun AddBankAccountDialog(
                     placeholder = "Enter Account Number",
                     enabled = true,
                     value = accountNumber,
-                    onValueChange = { accountNumber = it }
+                    onValueChange = { accountNumber = it },
+                    isBankAccount = true
                 )
 
                 AppTextbox(

@@ -14,8 +14,9 @@ data class DebitNote(
     val InvoiceID: Int,
     val ReturnNumber: String,
     val DebitNoteDate: String,
-    val Amount: Double,
+    val Amount: Int,
     val TransportNumber: String,
     val TransportDate: String,
-    val TransportName: String
+    val TransportName: String,
+    val SupplierName : String
 )

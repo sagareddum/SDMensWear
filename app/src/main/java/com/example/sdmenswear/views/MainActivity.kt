@@ -5,6 +5,7 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.material3.Scaffold
+import androidx.compose.ui.graphics.Color
 import com.example.sdmenswear.ui.theme.SDMensWearTheme
 import dagger.hilt.android.AndroidEntryPoint
 
@@ -15,7 +16,9 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         setContent {
             SDMensWearTheme {
-                Scaffold { innerPadding ->
+                Scaffold(
+                    containerColor = Color.White
+                ) { innerPadding ->
                     NavController(
                         innerPadding = innerPadding
                     )
@@ -23,5 +26,4 @@ class MainActivity : ComponentActivity() {
             }
         }
     }
-
 }

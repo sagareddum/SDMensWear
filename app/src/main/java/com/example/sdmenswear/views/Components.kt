@@ -1,16 +1,24 @@
 package com.example.sdmenswear.views
 
 import android.app.DatePickerDialog
-import android.content.Context
+import android.util.Log
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -18,121 +26,52 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Person
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextField
-import androidx.compose.material3.TextFieldColors
-import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.graphics.painter.Painter
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.TextFieldValue
-import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.sdmenswear.Model.entity.DebitNote
 import com.example.sdmenswear.Model.entity.Invoice
 import com.example.sdmenswear.Model.entity.Payment
-import java.text.SimpleDateFormat
 import java.util.Calendar
-import java.util.Locale
-@Composable
-fun RecentActivity(
-    onClick: () -> Unit = {}
-) {
-
-    Column(
-        modifier = Modifier
-            .padding(16.dp)
-            .fillMaxWidth()
-            .clickable(
-                onClick = onClick
-            ),
-        horizontalAlignment = Alignment.CenterHorizontally
-    ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Column {
-                Text(
-                    text = "INV",
-                    style = MaterialTheme.typography.bodyLarge.copy(
-                        fontWeight = FontWeight.Bold
-                    )
-                )
-                Text(
-                    text = "25",
-                    style = MaterialTheme.typography.bodyMedium.copy(
-                        fontWeight = FontWeight.Medium,
-                        color = Color.Gray
-                    )
-                )
-                Text(
-                    text = "FEBRUARY",
-                    style = MaterialTheme.typography.bodySmall.copy(
-                        fontWeight = FontWeight.Medium,
-                        color = Color.Gray
-                    )
-                )
-            }
-            Spacer(modifier = Modifier.weight(1f))
-            Column {
-                Text(
-                    text = "Sagar Textiles",
-                    style = MaterialTheme.typography.bodyLarge.copy(
-                        fontWeight = FontWeight.Bold
-                    )
-                )
-                Text(
-                    text = "Payment",
-                    style = MaterialTheme.typography.bodySmall.copy(
-                        fontWeight = FontWeight.Medium,
-                        color = Color.Gray
-                    )
-                )
-            }
-            Spacer(modifier = Modifier.weight(1f))
-            Column {
-                Text(
-                    text = "₹15000",
-                    style = MaterialTheme.typography.bodyLarge.copy(
-                        fontWeight = FontWeight.Bold
-                    )
-                )
-            }
-        }
-        Spacer(modifier = Modifier.height(8.dp))
-        HorizontalDivider()
-    }
-}
-
+import kotlin.math.roundToInt
 
 
 @Composable
 fun NavCard(
     modifier: Modifier = Modifier,
     title: String = "Suppliers",
-    icon: ImageVector = Icons.Outlined.Person,
-    onClick: () -> Unit
+    icon: Painter,
+    onClick: (() -> Unit)? = null
 ) {
     Card(
         modifier = modifier
-            .clickable { onClick() },
+            .clickable { onClick?.invoke() },
         shape = RoundedCornerShape(16.dp),
         border = BorderStroke(1.dp, Color.LightGray),
         colors = CardDefaults.cardColors(
@@ -147,7 +86,7 @@ fun NavCard(
         ) {
             // Profile Icon
             Icon(
-                imageVector = icon,
+                painter = icon,
                 contentDescription = title,
                 modifier = Modifier
                     .size(48.dp)
@@ -166,17 +105,15 @@ fun NavCard(
 }
 
 @Composable
-fun RemainderCard(){
+fun RemainderCard(pendingInvoicesCount: Int = 0, onClick: () -> Unit = {}){
     Card(
         modifier = Modifier
-            .padding(16.dp)
-            .fillMaxWidth(),
+            .fillMaxWidth()
+            .clickable { onClick() },
         shape = RoundedCornerShape(16.dp),
         colors = CardDefaults.cardColors(
             containerColor = Color(0xFFe5eff4)
         )
-
-
     ){
         Column(
             modifier = Modifier.padding(16.dp)
@@ -193,7 +130,7 @@ fun RemainderCard(){
                 verticalAlignment = Alignment.Bottom
             ) {
                 Text(
-                    text = "10",
+                    text = pendingInvoicesCount.toString(),
                     style = MaterialTheme.typography.bodyLarge.copy(
                         fontWeight = FontWeight.Medium,
                         letterSpacing = (-4).sp
@@ -211,7 +148,7 @@ fun RemainderCard(){
             }
 
             Text(
-                text = "Due Soon",
+                text = "Due Within 10 Days",
                 style = MaterialTheme.typography.bodyMedium.copy(
                     fontWeight = FontWeight.Medium,
                     color = Color(0xFF4e5f6c)
@@ -219,6 +156,20 @@ fun RemainderCard(){
             )
         }
     }
+}
+
+fun formattedAmountToDouble(formatted: String): Int {
+    return formatted.replace(",", "").toIntOrNull() ?: 0
+}
+
+fun formatIndianAmount(input: String): String {
+    val digits = input.filter { it.isDigit() }
+    if (digits.isEmpty()) return ""
+    val lastThree = digits.takeLast(3)
+    val remaining = digits.dropLast(3)
+    val grouped = remaining.reversed().chunked(2).joinToString(",").reversed()
+    return if (grouped.isNotEmpty()) "$grouped,$lastThree" else lastThree
+
 }
 
 
@@ -231,7 +182,8 @@ fun AppTextbox(
     modifier: Modifier = Modifier,
     onValueChange: (TextFieldValue) -> Unit = {},
     isNumarical: Boolean = false,
-    isBankAccount: Boolean = false
+    isBankAccount: Boolean = false,
+    isAmount: Boolean = false
 ) {
     fun formatBankAccount(input: String): String {
         val digits = input.filter { it.isDigit() }.take(16)
@@ -242,13 +194,24 @@ fun AppTextbox(
         return input.filter { it.isDigit() }.take(16)
     }
 
-    val rawText = value.text
-    val formattedText = if (isBankAccount) formatBankAccount(rawText) else rawText
+    fun rawAmountInput(input: String): String {
+        return input.filter { it.isDigit() }
+    }
 
-    // Estimate cursor position after formatting
+    val rawText = value.text
+    val formattedText = when {
+        isBankAccount -> formatBankAccount(rawText)
+        isAmount -> formatIndianAmount(rawText)
+        else -> rawText
+    }
+
     val selectionOffset = remember(value) {
         val rawBeforeCursor = value.text.take(value.selection.end)
-        val formattedBeforeCursor = if (isBankAccount) formatBankAccount(rawBeforeCursor) else rawBeforeCursor
+        val formattedBeforeCursor = when {
+            isBankAccount -> formatBankAccount(rawBeforeCursor)
+            isAmount -> formatIndianAmount(rawBeforeCursor)
+            else -> rawBeforeCursor
+        }
         TextRange(formattedBeforeCursor.length)
     }
 
@@ -265,7 +228,11 @@ fun AppTextbox(
         BasicTextField(
             value = TextFieldValue(formattedText, selection = selectionOffset),
             onValueChange = {
-                val raw = if (isBankAccount) rawBankAccountInput(it.text) else it.text
+                val raw = when {
+                    isBankAccount -> rawBankAccountInput(it.text)
+                    isAmount -> rawAmountInput(it.text)
+                    else -> it.text
+                }
                 val newSelection = it.selection
                 onValueChange(TextFieldValue(raw, newSelection))
             },
@@ -289,13 +256,14 @@ fun AppTextbox(
                 }
                 innerTextField()
             },
-            keyboardOptions = if (isBankAccount || isNumarical)
+            keyboardOptions = if (isBankAccount || isNumarical || isAmount)
                 KeyboardOptions.Default.copy(keyboardType = KeyboardType.Number)
             else
                 KeyboardOptions.Default.copy(keyboardType = KeyboardType.Text)
         )
     }
 }
+
 
 
 
@@ -351,34 +319,38 @@ fun AppDatePicker(
     }
 }
 
-
-
-
-
 fun parseDate(dateString: String): Pair<String, String> {
     val parts = dateString.split("/")
     val day = parts[0]
-    val monthNumber = parts[1].toInt()
+    val monthNumber = parts[1].toIntOrNull()
 
     val months = listOf(
-        "JANUARY", "FEBRUARY", "MARCH", "APRIL", "MAY", "JUNE",
-        "JULY", "AUGUST", "SEPTEMBER", "OCTOBER", "NOVEMBER", "DECEMBER"
+        "JAN", "FEB", "MAR", "APR", "MAY", "JUN",
+        "JUL", "AUG", "SEP", "OCT", "NOV", "DEC"
     )
 
-    val month = months[monthNumber - 1]
+    val month = if (monthNumber != null && monthNumber in 1..12) {
+        months[monthNumber - 1]
+    } else {
+        "UNKNOWN"
+    }
+
     return Pair(day, month)
 }
+
+
 
 @Composable
 fun ReturnCard(
     debitNote: DebitNote,
-    onClick: () -> Unit
+    onClick: () -> Unit,
 ) {
+    Log.d("ParseLogs", debitNote.toString())
     val (day, month) = parseDate(debitNote.DebitNoteDate)
 
     Column(
         modifier = Modifier
-            .padding(horizontal = 16.dp, vertical = 8.dp)
+            .padding(horizontal = 8.dp, vertical = 8.dp)
             .fillMaxWidth()
             .clickable(onClick = onClick)
     ) {
@@ -404,18 +376,18 @@ fun ReturnCard(
                 )
             }
 
-            Spacer(modifier = Modifier.weight(1f))
+            Spacer(modifier = Modifier.width(32.dp))
 
             // Return Details
             Column {
                 Text(
-                    text = "Return No: ${debitNote.ReturnNumber}",
+                    text = "Re No: ${debitNote.ReturnNumber}",
                     style = MaterialTheme.typography.bodyLarge.copy(
                         fontWeight = FontWeight.Bold
                     )
                 )
                 Text(
-                    text = "Transport: ${debitNote.TransportName}",
+                    text = "To ${debitNote.SupplierName} Via ${debitNote.TransportName}",
                     style = MaterialTheme.typography.bodySmall.copy(
                         fontWeight = FontWeight.Medium,
                         color = Color.Gray
@@ -425,7 +397,7 @@ fun ReturnCard(
             Spacer(modifier = Modifier.weight(1f))
             Column(horizontalAlignment = Alignment.End) {
                 Text(
-                    text = "₹%.2f".format(debitNote.Amount),
+                    text = "₹${formatIndianAmount(debitNote.Amount.toString())}",
                     style = MaterialTheme.typography.bodyLarge.copy(
                         fontWeight = FontWeight.Bold
                     )
@@ -446,7 +418,7 @@ fun PaymentCard(
 
     Column(
         modifier = Modifier
-            .padding(horizontal = 16.dp, vertical = 8.dp)
+            .padding(horizontal = 8.dp, vertical = 8.dp)
             .fillMaxWidth()
             .clickable(onClick = onClick)
     ) {
@@ -472,7 +444,92 @@ fun PaymentCard(
                 )
             }
 
+            Spacer(modifier = Modifier.width(32.dp))
+
+            // Payment Details
+            Column {
+                Text(
+                    text = "Mode: ${payment.PaymentMode}",
+                    style = MaterialTheme.typography.bodyLarge.copy(
+                        fontWeight = FontWeight.Bold
+                    )
+                )
+
+                if(payment.CheckNo != null) {
+                    Text(
+                        text = "Check No: ${payment.CheckNo} to ${payment.SupplierName}",
+                        style = MaterialTheme.typography.bodySmall.copy(
+                            fontWeight = FontWeight.Medium,
+                            color = Color.Gray
+                        )
+                    )
+                }
+                else{
+                    Text(
+                        text = "To ${payment.SupplierName}",
+                        style = MaterialTheme.typography.bodySmall.copy(
+                            fontWeight = FontWeight.Medium,
+                            color = Color.Gray
+                        )
+                    )
+                }
+
+            }
+
             Spacer(modifier = Modifier.weight(1f))
+
+            // Amount
+            Column(horizontalAlignment = Alignment.End) {
+                Text(
+                    text = "₹${formatIndianAmount(payment.Amount.toString())}",
+                    style = MaterialTheme.typography.bodyLarge.copy(
+                        fontWeight = FontWeight.Bold
+                    )
+                )
+            }
+        }
+
+        Spacer(modifier = Modifier.height(8.dp))
+        HorizontalDivider()
+    }
+}
+
+@Composable
+fun PaymentCard1(
+    payment: Payment,
+    onClick: () -> Unit
+) {
+    val (day, month) = parseDate(payment.PaymentDate)
+
+    Column(
+        modifier = Modifier
+            .padding(horizontal = 8.dp, vertical = 8.dp)
+            .fillMaxWidth()
+            .clickable(onClick = onClick)
+    ) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            // Date
+            Column {
+                Text(
+                    text = day,
+                    style = MaterialTheme.typography.bodyMedium.copy(
+                        fontWeight = FontWeight.Medium,
+                        color = Color.Gray
+                    )
+                )
+                Text(
+                    text = month,
+                    style = MaterialTheme.typography.bodySmall.copy(
+                        fontWeight = FontWeight.Medium,
+                        color = Color.Gray
+                    )
+                )
+            }
+
+            Spacer(modifier = Modifier.width(32.dp))
 
             // Payment Details
             Column {
@@ -493,15 +550,13 @@ fun PaymentCard(
                     )
                 }
 
-                payment.BankAccountID?.let {
-                    Text(
-                        text = "Bank ID: $it",
-                        style = MaterialTheme.typography.bodySmall.copy(
-                            fontWeight = FontWeight.Medium,
-                            color = Color.Gray
-                        )
+                Text(
+                    text = "Bank : ${payment.BankName}",
+                    style = MaterialTheme.typography.bodySmall.copy(
+                        fontWeight = FontWeight.Medium,
+                        color = Color.Gray
                     )
-                }
+                )
             }
 
             Spacer(modifier = Modifier.weight(1f))
@@ -509,7 +564,7 @@ fun PaymentCard(
             // Amount
             Column(horizontalAlignment = Alignment.End) {
                 Text(
-                    text = "₹%.2f".format(payment.Amount),
+                    text = "₹${formatIndianAmount(payment.Amount.toString())}",
                     style = MaterialTheme.typography.bodyLarge.copy(
                         fontWeight = FontWeight.Bold
                     )
@@ -522,23 +577,30 @@ fun PaymentCard(
     }
 }
 
+val statusColors = mapOf(
+    "complete" to Color(0xFF4CAF50),
+    "pending" to Color(0xFFFF9800),
+    "partially complete" to Color(0xFF03A9F4)
+)
+
+
+
+
 @Composable
 fun InvoiceCard(
     invoice : Invoice,
     onClick: () -> Unit
 ) {
-    val statusColor = when (invoice.PaymentStatus.lowercase()) {
-        "paid" -> Color(0xFF4CAF50)
-        "pending" -> Color(0xFFFF9800)
-        "partially paid" -> Color(0xFF03A9F4)
-        else -> Color.Gray
-    }
+
+    val statusColor = statusColors[invoice.PaymentStatus.lowercase()] ?: Color.Gray
+
+    Log.d("ParseLogs",invoice.toString())
 
     val(day, month) = parseDate(invoice.InvoiceDate)
 
     Column(
         modifier = Modifier
-            .padding(horizontal = 16.dp, vertical = 8.dp)
+            .padding(horizontal = 8.dp, vertical = 8.dp)
             .fillMaxWidth()
             .clickable(
                 onClick = onClick
@@ -566,7 +628,7 @@ fun InvoiceCard(
                 )
             }
 
-            Spacer(modifier = Modifier.weight(1f))
+            Spacer(modifier = Modifier.width(32.dp))
 
             // Invoice Info Column
             Column(
@@ -579,7 +641,7 @@ fun InvoiceCard(
                     )
                 )
                 Text(
-                    text = "Reminder in ${invoice.PaymentReminderDays} days",
+                    text = "To ${invoice.SupplierName}",
                     style = MaterialTheme.typography.bodySmall.copy(
                         fontWeight = FontWeight.Medium,
                         color = Color.Gray
@@ -592,7 +654,7 @@ fun InvoiceCard(
             // Amount and Status Column
             Column(horizontalAlignment = Alignment.End) {
                 Text(
-                    text = "₹%.2f".format(invoice.Amount),
+                    text = "₹${formatIndianAmount(invoice.Amount.toString())}",
                     style = MaterialTheme.typography.bodyLarge.copy(
                         fontWeight = FontWeight.Bold
                     )
@@ -613,6 +675,133 @@ fun InvoiceCard(
 }
 
 
+@Composable
+fun EmptyContent(
+    onAddClick: (( ) -> Unit)? = null,
+    description : String,
+    type : String = "",
+    isButtonReq : Boolean = true,
+    icon: Painter? = null
+) {
 
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(32.dp),
+        verticalArrangement = Arrangement.Center,
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        if (icon != null) {
+            Icon(
+                icon,
+                contentDescription = "Add Supplier",
+                tint = Color.Gray,
+                modifier = Modifier.size(72.dp)
+            )
+        }
 
+        Spacer(modifier = Modifier.height(24.dp))
 
+        Text(
+            text = description,
+            style = MaterialTheme.typography.headlineSmall.copy(
+                color = Color.Gray,
+                fontWeight = FontWeight.Medium
+            )
+        )
+
+        Spacer(modifier = Modifier.height(16.dp))
+
+        if(isButtonReq){
+            Button(
+                onClick = {
+                    onAddClick?.invoke()
+                },
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = Color.Black,
+                    contentColor = Color.White
+                ),
+                shape = RoundedCornerShape(50),
+                contentPadding = PaddingValues(horizontal = 24.dp, vertical = 12.dp)
+            ) {
+                Icon(
+                    imageVector = Icons.Default.Add,
+                    contentDescription = "Add",
+                    modifier = Modifier.size(20.dp)
+                )
+                Spacer(modifier = Modifier.width(8.dp))
+                Text("Add ${type}")
+            }
+        }
+    }
+}
+
+@Composable
+fun SwipeToDeleteContainer(
+    modifier: Modifier = Modifier,
+    onDelete: () -> Unit,
+    content: @Composable RowScope.() -> Unit
+) {
+    var offsetX by remember { mutableFloatStateOf(0f) }
+    val animatedOffsetX by animateFloatAsState(
+        targetValue = offsetX,
+        animationSpec = tween(durationMillis = 300),
+        label = "offset_animation"
+    )
+
+    val deleteButtonWidth = 60.dp
+    val maxSwipeDistancePx = with(LocalDensity.current) { -deleteButtonWidth.toPx() }
+
+    Box(
+        modifier = modifier.fillMaxWidth()
+    ) {
+
+        // Background delete area
+        if (animatedOffsetX < 0) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .matchParentSize()
+                    .background(Color.Red),
+                horizontalArrangement = Arrangement.End,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Box(
+                    modifier = Modifier
+                        .width(deleteButtonWidth)
+                        .fillMaxHeight()
+                        .clickable { onDelete() },
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.Delete,
+                        contentDescription = "Delete",
+                        tint = Color.White,
+                        modifier = Modifier.size(28.dp)
+                    )
+                }
+            }
+        }
+
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .offset { IntOffset(animatedOffsetX.roundToInt(), 0) }
+                .pointerInput(Unit) {
+                    detectHorizontalDragGestures(
+                        onDragEnd = {
+                            offsetX = if (offsetX < maxSwipeDistancePx / 2) {
+                                maxSwipeDistancePx
+                            } else {
+                                0f
+                            }
+                        }
+                    ) { _, dragAmount ->
+                        offsetX = (offsetX + dragAmount).coerceIn(maxSwipeDistancePx, 0f)
+                    }
+                }
+                .background(Color.White),
+            content = content
+        )
+    }
+}
