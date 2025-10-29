@@ -1,11 +1,16 @@
 package com.example.sdmenswear.Model.repository
 
 import com.example.sdmenswear.Model.database.AppDatabase
+import com.example.sdmenswear.Model.entity.Advance
+import com.example.sdmenswear.Model.entity.AttendanceMonthly
 import com.example.sdmenswear.Model.entity.BankAccount
 import com.example.sdmenswear.Model.entity.DebitNote
+import com.example.sdmenswear.Model.entity.Employee
 //import com.example.sdmenswear.Model.entity.EmptyCheck
 import com.example.sdmenswear.Model.entity.Invoice
 import com.example.sdmenswear.Model.entity.Payment
+import com.example.sdmenswear.Model.entity.SalaryPayment
+import com.example.sdmenswear.Model.entity.Shop
 import com.example.sdmenswear.Model.entity.Supplier
 
 
@@ -48,10 +53,31 @@ class AppRepository(private val db: AppDatabase) {
     suspend fun updateBankAccount(account: BankAccount) = db.bankAccountDao().updateBankAccount(account)
     suspend fun deleteBankAccount(account: BankAccount) = db.bankAccountDao().deleteBankAccount(account)
 
-    // Empty Checks
-//    val allEmptyChecks = db.emptyCheckDao().getAllEmptyChecks()
-//    suspend fun insertEmptyCheck(emptyCheck: EmptyCheck) = db.emptyCheckDao().insertEmptyCheck(emptyCheck)
-//    suspend fun updateEmptyCheck(emptyCheck: EmptyCheck) = db.emptyCheckDao().updateEmptyCheck(emptyCheck)
-//    suspend fun deleteEmptyCheck(emptyCheck: EmptyCheck) = db.emptyCheckDao().deleteEmptyCheck(emptyCheck)
+
+    // Shops
+    val allShops = db.shopDao().getAllShops()
+    suspend fun insertShop(shop: Shop) = db.shopDao().insert(shop)
+    suspend fun updateShop(shop: Shop) = db.shopDao().update(shop)
+    suspend fun deleteShop(shop: Shop) = db.shopDao().delete(shop)
+
+    // Salary
+    fun getSalaryByEmployee(empId: Int) = db.salaryPaymentDao().getSalaryByEmployee(empId)
+    suspend fun insertSalary(salary: SalaryPayment) = db.salaryPaymentDao().insert(salary)
+    suspend fun markAsPaid(id: Int, date: String) = db.salaryPaymentDao().markAsPaid(id, date)
+
+    // Advances
+    fun getAdvancesByEmployee(empId: Int) = db.advanceDao().getAdvancesByEmployee(empId)
+    suspend fun insertAdvance(advance: Advance) = db.advanceDao().insert(advance)
+
+    // Attendance
+    suspend fun insertAttendance(attendance: AttendanceMonthly) = db.attendanceDao().insert(attendance)
+    suspend fun getAttendance(empId: Int, year: Int, month: Int) = db.attendanceDao().getAttendance(empId, year, month)
+
+    // Employee
+    fun getEmployeesByShop(shopId: Int) = db.employeeDao().getEmployeesByShop(shopId)
+    suspend fun insertEmployee(employee: Employee) = db.employeeDao().insert(employee)
+    suspend fun updateEmployee(employee: Employee) = db.employeeDao().update(employee)
+    suspend fun deactivateEmployee(id: Int) = db.employeeDao().deactivateEmployee(id)
+
 }
 
