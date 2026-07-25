@@ -143,7 +143,11 @@ fun NavController(
             MyBankAccountsScreen(
                 viewModel = viewModel,
                 navigateToHomeScreen = {
-                    navController.navigate(homeScreen)
+                    navController.navigate(homeScreen){
+                        popUpTo(navController.graph.id){
+                            inclusive = true
+                        }
+                    }
                 }
             )
         }
@@ -196,7 +200,11 @@ fun NavController(
                 },
                 viewModel = viewModel,
                 navigateToHomeScreen = {
-                    navController.navigate(homeScreen)
+                    navController.navigate(homeScreen){
+                        popUpTo(navController.graph.id){
+                            inclusive = true
+                        }
+                    }
                 }
             )
         }
@@ -272,7 +280,11 @@ fun NavController(
                 },
                 viewModel = viewModel,
                 navigateToHomeScreen = {
-                    navController.navigate(homeScreen)
+                    navController.navigate(homeScreen){
+                        popUpTo(navController.graph.id){
+                            inclusive = true
+                        }
+                    }
                 }
             )
         }
@@ -297,7 +309,11 @@ fun NavController(
                     navController.navigate(searchScreen)
                 },
                 navigateToHomeScreen = {
-                    navController.navigate(homeScreen)
+                    navController.navigate(homeScreen){
+                        popUpTo(navController.graph.id){
+                            inclusive = true
+                        }
+                    }
                 }
             )
         }

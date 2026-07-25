@@ -24,6 +24,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
@@ -50,6 +51,8 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.unit.IntOffset
@@ -183,7 +186,8 @@ fun AppTextbox(
     onValueChange: (TextFieldValue) -> Unit = {},
     isNumarical: Boolean = false,
     isBankAccount: Boolean = false,
-    isAmount: Boolean = false
+    isAmount: Boolean = false,
+    isPhoneNumber: Boolean = false
 ) {
     fun formatBankAccount(input: String): String {
         val digits = input.filter { it.isDigit() }.take(16)
@@ -198,21 +202,30 @@ fun AppTextbox(
         return input.filter { it.isDigit() }
     }
 
-    val rawText = value.text
-    val formattedText = when {
-        isBankAccount -> formatBankAccount(rawText)
-        isAmount -> formatIndianAmount(rawText)
-        else -> rawText
+    fun rawPhoneNumberInput(input: String): String {
+        return input.filter { it.isDigit() }.take(10)
     }
 
-    val selectionOffset = remember(value) {
+    // For text fields, use the value as-is without formatting
+    val displayValue = if (!isBankAccount && !isAmount && !isNumarical && !isPhoneNumber) {
+        value
+    } else {
+        val rawText = value.text
+        val formattedText = when {
+            isBankAccount -> formatBankAccount(rawText)
+            isAmount -> formatIndianAmount(rawText)
+            else -> rawText
+        }
+
         val rawBeforeCursor = value.text.take(value.selection.end)
         val formattedBeforeCursor = when {
             isBankAccount -> formatBankAccount(rawBeforeCursor)
             isAmount -> formatIndianAmount(rawBeforeCursor)
             else -> rawBeforeCursor
         }
-        TextRange(formattedBeforeCursor.length)
+        val selectionOffset = TextRange(formattedBeforeCursor.length)
+
+        TextFieldValue(formattedText, selection = selectionOffset)
     }
 
     Column(
@@ -226,15 +239,21 @@ fun AppTextbox(
         )
         Spacer(modifier = Modifier.height(4.dp))
         BasicTextField(
-            value = TextFieldValue(formattedText, selection = selectionOffset),
-            onValueChange = {
-                val raw = when {
-                    isBankAccount -> rawBankAccountInput(it.text)
-                    isAmount -> rawAmountInput(it.text)
-                    else -> it.text
+            value = displayValue,
+            onValueChange = { newValue ->
+                // For text input, pass the value unchanged to preserve IME composition
+                if (!isBankAccount && !isAmount && !isNumarical && !isPhoneNumber) {
+                    onValueChange(newValue)
+                } else {
+                    // For numeric fields, apply transformation
+                    val raw = when {
+                        isBankAccount -> rawBankAccountInput(newValue.text)
+                        isAmount -> rawAmountInput(newValue.text)
+                        isPhoneNumber -> rawPhoneNumberInput(newValue.text)
+                        else -> newValue.text
+                    }
+                    onValueChange(TextFieldValue(raw, selection = TextRange(raw.length)))
                 }
-                val newSelection = it.selection
-                onValueChange(TextFieldValue(raw, newSelection))
             },
             singleLine = true,
             enabled = enabled,
@@ -248,7 +267,7 @@ fun AppTextbox(
                 color = Color.Black
             ),
             decorationBox = { innerTextField ->
-                if (formattedText.isEmpty()) {
+                if (displayValue.text.isEmpty()) {
                     Text(
                         text = placeholder,
                         style = MaterialTheme.typography.bodyLarge.copy(color = Color.Gray)
@@ -256,10 +275,19 @@ fun AppTextbox(
                 }
                 innerTextField()
             },
-            keyboardOptions = if (isBankAccount || isNumarical || isAmount)
+            keyboardOptions = if (isBankAccount || isNumarical || isAmount) {
                 KeyboardOptions.Default.copy(keyboardType = KeyboardType.Number)
-            else
-                KeyboardOptions.Default.copy(keyboardType = KeyboardType.Text)
+            } else if (isPhoneNumber) {
+                KeyboardOptions.Default.copy(keyboardType = KeyboardType.Phone)
+            } else {
+                KeyboardOptions.Default.copy(
+                    keyboardType = KeyboardType.Text,
+                    autoCorrectEnabled = true,
+                    capitalization = KeyboardCapitalization.Sentences,
+                    imeAction = ImeAction.Default
+                )
+            },
+            keyboardActions = KeyboardActions.Default
         )
     }
 }

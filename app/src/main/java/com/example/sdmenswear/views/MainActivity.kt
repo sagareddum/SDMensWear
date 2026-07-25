@@ -22,16 +22,8 @@ class MainActivity : ComponentActivity() {
                 Scaffold(
                     containerColor = Color.White
                 ) { innerPadding ->
-                    ShopScreen(
-                        innerPadding = innerPadding,
-                        totalShops = 5,
-                        totalEmployees = 28,
-                        attendanceToday = "92%",
-                        pendingSalaries = "₹45,000",
-                        onTakeAttendanceClick = { /* Preview */ },
-                        onAddEmployeeClick= { /* Preview */ },
-                        onAddAdvancePaymentClick= { /* Preview */ },
-                        onViewSalaryReportsClick= { /* Preview */ }
+                    NavController(
+                        innerPadding = innerPadding
                     )
                 }
             }

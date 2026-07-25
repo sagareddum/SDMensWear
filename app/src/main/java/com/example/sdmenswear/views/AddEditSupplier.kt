@@ -209,7 +209,7 @@ fun SupplierDetailsScreen(
                         enabled = true,
                         value = phone,
                         onValueChange = { phone = it },
-                        isNumarical = true
+                        isPhoneNumber = true
                     )
                     AppTextbox(
                         heading = "Opening Balance",
